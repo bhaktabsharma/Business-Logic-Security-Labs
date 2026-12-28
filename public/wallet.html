@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><a href="/">All challenges</a><title>Pocket wallet</title><h1>Pocket</h1>
+<div class="row"><input id="em" value="member@lab.test" aria-label="Email"><input id="pw" type="password" value="member123" aria-label="Password"><button onclick="login()">Sign in</button></div><p id="msg" role="status"></p><div id="view"></div>
+<script>
+async function draw() {
+  const me = await api('/me');
+  view.innerHTML = `<p>Balance ₹${me.balance}. ${me.tier} tier, lifetime spend ₹${me.lifetime}.</p><input id="amt" type="number" min="10" max="500" value="100" aria-label="Amount"><button onclick="act('/pay',{amount:+amt.value})">Pay merchant</button>`
+  + me.payments.map(p => `<div class="row">#${p.id} ₹${p.amount}, cashback ₹${p.cashback}, ${p.status} ${p.status === 'paid' ? `<button onclick="act('/payments/${p.id}/refund')">Refund</button>` : ''}</div>`).join('');
+}
+</script>

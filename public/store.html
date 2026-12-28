@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><title>Voltkart</title>
+<a href="/">All challenges</a><h1>Voltkart</h1>
+<div class="row"><input id="em" value="user@lab.test" aria-label="Email"><input id="pw" type="password" value="user123" aria-label="Password"><button onclick="login()">Sign in</button></div><p id="msg" role="status"></p><div id="view"></div>
+<script>
+const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+const btn = (label, path, body = '{}') => `<button onclick="act('/${path}',${body})">${label}</button>`;
+const box = (id, hint, value = '') => `<input id="${id}" placeholder="${hint}" aria-label="${hint}" value="${value}">`;
+const lines = l => l.map(x => `${x.sku} × ${x.units} (₹${x.cost})`).join(', ') || 'empty';
+async function draw() {
+  const s = await api('/me');
+  view.innerHTML = `<p>Wallet ₹${s.cash}, store credit ₹${s.credit}. ${esc(s.email)} ${s.verified ? '(verified)' : ''}. Staff at corp.test pay half.</p>
+  <div class="row">${box('address', 'New email')}${btn('Change email', 'email', '{address:address.value}')}${btn('Verify email', 'verify')}</div>
+  <div class="row"><select id="sku" aria-label="Item"><option value="headset">Headset ₹100</option><option value="book">Book ₹10</option><option value="console">Console ₹500</option><option value="giftcard">Gift card ₹100</option><option value="pair">Headset pair ₹150</option></select>${box('qty', 'Quantity', 1)}${btn('Add', 'add', '{sku:sku.value,qty:+qty.value}')}</div>
+  <p>Cart: ${lines(s.cart)}</p>${s.cart.map((l, i) => btn('Remove ' + l.sku, 'remove', `{line:${i}}`)).join('')}
+  <div class="row">${box('code', 'SAVE20 or BOOK50')}${btn('Apply coupon', 'coupon', '{code:code.value}')}${btn('Check out', 'checkout')} Orders under ₹500 pay ₹50 shipping.</div>`
+  + s.orders.map(o => { const i = o.id; return `<div class="row">Order ${i} (${o.status}): ${lines(o.lines)}. Total ₹${o.total}, paid ₹${o.value}, refunded ₹${o.refunded}<br>
+  ${box('a' + i, 'Amount')}<select id="c${i}" aria-label="Currency"><option>INR</option><option>JPY</option></select>${btn('Pay', 'pay', `{id:${i},amount:+a${i}.value,currency:c${i}.value}`)}${btn('Ship', 'ship', `{id:${i}}`)}<br>
+  ${box('r' + i, 'Refund amount')}${btn('Refund', 'refund', `{id:${i},amount:+r${i}.value}`)}${btn('Return goods', 'return', `{id:${i}}`)}${btn('Cancel one of the pair', 'unbundle', `{id:${i}}`)}</div>`; }).join('');
+}
+</script>

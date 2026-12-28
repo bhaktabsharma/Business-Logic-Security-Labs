@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><title>Workspace</title>
+<a href="/">All challenges</a><h1 id="h">Sign in</h1>
+<div class="row"><input id="em" aria-label="Email"><input id="pw" type="password" aria-label="Password"><button onclick="login()">Sign in</button></div><p id="msg" role="status"></p><div id="view"></div>
+<script>
+const esc = v => String(v !== null && typeof v === 'object' ? JSON.stringify(v) : v).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+const table = rows => rows.length ? `<div style="overflow-x:auto"><table cellpadding="6"><tr>${Object.keys(rows[0]).map(k => `<th>${esc(k)}</th>`).join('')}</tr>${rows.map(r => `<tr>${Object.values(r).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>` : '<p>Nothing yet.</p>';
+async function draw() {
+  const { name, actions, ...data } = await api('/me');
+  h.textContent = document.title = name;
+  view.innerHTML = Object.entries(data).map(([k, rows]) => `<h2>${k}</h2>${table(rows)}`).join('') + actions.sort((x, y) => x.label.localeCompare(y.label)).map(a => `<form class="row" onsubmit="go(this,'${a.path}');return false">${a.fields.map(f => `<input name="${f}" placeholder="${f}" aria-label="${f}">`).join('')}<button>${a.label}</button></form>`).join('');
+}
+const go = (f, path) => act(path, Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, /^\d+$/.test(v) ? +v : v])));
+fetch('/api/challenges').then(r => r.json()).then(list => { const c = list.find(x => x.id === id); em.value = c.credentials.email; pw.value = c.credentials.password; });
+</script>

@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><a href="/">All challenges</a><title>Harbor Bank</title><h1>Harbor Bank</h1>
+<div class="row"><input id="em" value="customer@lab.test" aria-label="Email"><input id="pw" type="password" value="customer123" aria-label="Password"><button onclick="login()">Sign in</button></div><p id="msg" role="status"></p><div id="view"></div>
+<p>Approver sign-in: approver@lab.test / approver123</p>
+<script>
+async function draw() {
+  const me = await api('/me');
+  view.innerHTML = me.accounts.map(a => `<div class="row">${a.id} ${a.name}: ₹${a.balance}</div>`).join('')
+  + `<h2>New transfer</h2><input id="from" type="number" value="101" aria-label="From account"><input id="to" type="number" value="201" aria-label="To account"><input id="amt" type="number" value="100" aria-label="Amount"><button onclick="act('/transfers',{from:+from.value,to:+to.value,amount:+amt.value})">Create</button><h2>Transfers</h2>`
+  + me.transfers.map(t => `<div class="row">#${t.id} ${t.src} to ${t.dst}, ₹${t.amount}, ${t.status} <input id="e${t.id}" type="number" value="${t.amount}" aria-label="New amount"><button onclick="act('/transfers/${t.id}',{amount:+e${t.id}.value},'PATCH')">Edit</button><button onclick="act('/transfers/${t.id}/${me.role === 'approver' ? 'approve' : 'execute'}')">${me.role === 'approver' ? 'Approve' : 'Send'}</button></div>`).join('');
+}
+</script>

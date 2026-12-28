@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><title>CloudDesk</title>
+<a href="/">All challenges</a><h1>CloudDesk</h1>
+<div class="row"><input id="em" value="owner@lab.test" aria-label="Email"><input id="pw" type="password" value="owner123" aria-label="Password"><button onclick="login()">Sign in</button></div>
+<p>Second account: mate@lab.test / mate123</p><p id="msg" role="status"></p><div id="view"></div>
+<div class="row"><input id="apikey" placeholder="API key" aria-label="API key"><button onclick="api('/export',{key:apikey.value}).then(r=>out.textContent=JSON.stringify(r)).catch(()=>{})">Export with API key</button><pre id="out" style="overflow-x:auto"></pre></div>
+<script>
+const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+const btn = (label, path, body = '{}') => `<button onclick="act('${path}',${body})">${label}</button>`;
+const box = (id, hint) => `<input id="${id}" placeholder="${hint}" aria-label="${hint}">`;
+const mk = i => api(`/workspaces/${i}/keys`, {}).then(r => { msg.textContent = 'New API key (shown once): ' + r.key; }).catch(() => {});
+async function draw() {
+  const m = await api('/me');
+  view.innerHTML = `<p>Signed in as ${m.me}. Wallet ₹${m.wallet}. Team seats: ₹20 monthly, ₹100 annual.</p>${box('wn', 'Workspace name')}${btn('Create workspace', '/workspaces', '{name:wn.value}')}`
+  + m.workspaces.map(w => { const i = w.id, p = `/workspaces/${i}/`; return `<section class="row"><h2>${esc(w.name)} (#${i})</h2>
+  <p>Owner ${w.owner}. Plan ${w.plan} ${w.cycle || ''}, ${w.seats} seat(s). Members: ${w.members.join(', ')}. Pending: ${w.invites.join(', ') || 'none'}</p>
+  <div>${btn('Start trial', p + 'trial')}<select id="c${i}" aria-label="Billing cycle"><option>monthly</option><option>annual</option></select>${box('s' + i, 'Seats')}${btn('Subscribe', p + 'subscribe', `{cycle:c${i}.value,seats:+s${i}.value}`)}${btn('Add seats', p + 'seats', `{add:+s${i}.value}`)}${btn('Cancel plan', p + 'cancel')}</div>
+  <div>${box('e' + i, 'Email')}${btn('Invite', p + 'invite', `{email:e${i}.value}`)}${btn('Accept invitation', p + 'accept')}${btn('Transfer ownership', p + 'transfer', `{email:e${i}.value}`)}</div>
+  <div>${btn('Run report', p + 'reports')}${w.reports.map(n => btn('Delete report ' + n, p + 'reports/delete', `{report:${n}}`)).join('')}<button onclick="mk(${i})">Create API key</button></div>
+  <div>${box('t' + i, 'Note')}${btn('Add note', p + 'notes', `{text:t${i}.value}`)}<ul>${w.notes.map(n => `<li>${n.by}: ${esc(n.text)}</li>`).join('')}</ul></div></section>`; }).join('');
+}
+</script>

@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>
+<title>Business Logic Security Labs</title>
+<h1>Business Logic Security Labs</h1>
+<p>Intentionally vulnerable. Run on localhost only.</p>
+<input id="q" placeholder="Search" aria-label="Search"><select id="a" aria-label="Application"></select><select id="d" aria-label="Difficulty"></select><select id="k" aria-label="Category"></select><button onclick="flip()">Theme</button>
+<div id="list"></div>
+<script>
+let data = [];
+const opened = new Set(); // groups the user expanded survive redraws
+addEventListener('click', e => { const s = e.target.closest('summary'); if (s) { const n = s.parentElement.dataset.app; opened.has(n) ? opened.delete(n) : opened.add(n); } });
+const fill = (el, key, label) => el.innerHTML = `<option value="">${label}</option>` + [...new Set(data.map(c => c[key]))].map(v => `<option>${v}</option>`).join('');
+function draw() {
+  const rows = data.filter(c => (!a.value || c.app === a.value) && (!d.value || c.difficulty === d.value) && (!k.value || c.category === k.value)
+    && `${c.id} ${c.title} ${c.scenario}`.toLowerCase().includes(q.value.toLowerCase()));
+  const card = c => `<div class="row"><h2>${c.title}</h2>${c.id}, ${c.app}, ${c.difficulty}, ${c.category}<p>${c.scenario} <b>Objective:</b> ${c.objective}<br><b>Success:</b> ${c.success}<br>Login: ${c.credentials.email} / ${c.credentials.password}</p>
+  <a href="${c.startingUrl}">Launch</a> <button onclick="reset('${c.id}')">Reset</button> ${c.solved ? 'Solved' : 'Not solved'}</div>`;
+  const filtering = q.value || a.value || d.value || k.value;
+  list.innerHTML = [...new Set(rows.map(c => c.app))].map(app => { const items = rows.filter(c => c.app === app);
+    return `<details data-app="${app}" ${filtering || opened.has(app) ? 'open' : ''}><summary>${app}: ${items.length} total, ${items.filter(c => c.solved).length} solved</summary>${items.map(card).join('')}</details>`;
+  }).join('') || '<p>No challenges match. Clear a filter.</p>';
+}
+async function load() { data = await (await fetch('/api/challenges')).json(); draw(); }
+async function reset(id) { await fetch(`/api/challenges/${id}/reset`, { method: 'POST' }); load(); }
+load().then(() => { fill(a, 'app', 'All apps'); fill(d, 'difficulty', 'All levels'); fill(k, 'category', 'All categories'); });
+q.oninput = a.onchange = d.onchange = k.onchange = draw; onfocus = load;
+</script>

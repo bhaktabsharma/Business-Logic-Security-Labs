@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>
+<title>Voltkart store</title>
+<a href="/">All challenges</a><h1>Voltkart</h1>
+<div class="row"><input id="em" value="shopper@lab.test" aria-label="Email"><input id="pw" type="password" value="shopper123" aria-label="Password"><button onclick="login()">Sign in</button></div>
+<p id="msg" role="status"></p><div id="shop"></div>
+<script>
+const id = location.pathname.split('/')[2], base = `/labs/${id}/api`;
+async function api(path, body, method = body ? 'POST' : 'GET') {
+  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (sessionStorage[id] || '') }, body: body && JSON.stringify(body) });
+  const out = await res.json(); msg.textContent = out.error || ''; if (!res.ok) throw out; return out;
+}
+async function login() { sessionStorage[id] = (await api('/login', { email: em.value, password: pw.value })).token; draw(); }
+async function act(path, body = {}) { try { await api(path, body); } catch {} finally { const m = msg.textContent; await draw(); msg.textContent = m; } }
+const lines = o => o.items.map(i => `${i.name} × ${i.qty}`).join(', ') || 'empty';
+async function draw() {
+  const products = await api('/products'), me = await api('/me'), c = me.cart;
+  shop.innerHTML = `<p>Wallet: ₹${me.wallet}</p>` + products.map(p => `<div class="row">${p.name}, ₹${p.price} <input id="n${p.id}" type="number" min="1" max="10" value="1" aria-label="Quantity"><button onclick="act('/cart/items',{productId:${p.id},qty:+n${p.id}.value})">Add</button></div>`).join('')
+  + `<h2>Cart</h2><p>${lines(c)}<br>Subtotal ₹${c.subtotal}, total ₹${c.total}</p><input id="code" placeholder="Coupon" aria-label="Coupon"><button onclick="act('/cart/coupon',{code:code.value})">Apply</button>`
+  + (c.status === 'cart' ? `<button onclick="act('/checkout')">Check out</button>` : `<button onclick="act('/orders/${c.id}/pay')">Pay now</button>`)
+  + `<h2>Orders</h2>` + me.orders.map(o => `<div class="row">#${o.id} ${o.status}, paid ₹${o.paid}: ${lines(o)} ${o.status === 'paid' ? `<button onclick="act('/orders/${o.id}/refund')">Refund</button>` : ''}</div>`).join('');
+}
+if (sessionStorage[id]) draw().catch(() => {});
+</script>

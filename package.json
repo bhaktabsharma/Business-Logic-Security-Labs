@@ -1,0 +1,1 @@
+{"name":"business-logic-security-labs","version":"1.0.0","private":true,"license":"MIT","engines":{"node":">=22.13"},"scripts":{"start":"node src/server.js","test":"node --test"},"dependencies":{"express":"4.21.2"}}

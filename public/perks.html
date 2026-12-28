@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/client.js"></script><title>PerkClub</title>
+<a href="/">All challenges</a><h1>PerkClub</h1>
+<div class="row"><input id="em" value="member@lab.test" aria-label="Email"><input id="pw" type="password" value="member123" aria-label="Password"><button onclick="login()">Sign in</button></div>
+<p>Second account: friend@lab.test / friend123. The member’s referral code is MEMBER.</p><p id="msg" role="status"></p><div id="view"></div>
+<script>
+const btn = (label, path, body = '{}') => `<button onclick="act('${path}',${body})">${label}</button>`;
+async function draw() {
+  const { me, account: a } = await api('/me');
+  view.innerHTML = `<p>${me}. Cash ₹${a.cash}, points ${a.points}, welcome points ${a.welcome}, vouchers ${a.vouchers}, referral bonus ${a.refBonus}. ${a.joined ? 'Club member.' : ''}</p>
+  <div class="row">${btn('Buy headset (₹100, earns 100 points)', '/buy')}${btn('Redeem 100 points for a voucher', '/redeem')}</div>
+  <div class="row"><input id="n" type="number" placeholder="Points" aria-label="Points">${btn('Gift to other account', '/gift', '{amount:+n.value}')}</div>
+  <div class="row"><input id="code" placeholder="Referral code" aria-label="Referral code">${btn('Apply referral code', '/refer', '{code:code.value}')}</div>
+  <div class="row">${btn('Join club (50 welcome points)', '/join')}${btn('Leave club', '/leave')}</div>`
+  + a.orders.map(o => `<div class="row">Order ${o.id}: ${o.status} ${o.status === 'paid' ? btn('Refund order ' + o.id, '/refund', `{order:${o.id}}`) : ''}</div>`).join('');
+}
+</script>
